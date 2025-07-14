@@ -21,7 +21,7 @@ HTML_TEMPLATE = """
     <meta charset="utf-8">
     <title>Redirecting...</title>
     <link rel="canonical" href="{url}">
-    <script>var anchor=window.location.hash.substr(1);location.href="{url}"+(anchor?"#"+anchor:"")</script>
+    <script>var anchor=window.location.hash.substr(1);var queryString=window.location.search;location.href="{url}"+queryString+(anchor?"#"+anchor:"");</script>
     <meta http-equiv="refresh" content="0; url={url}">
 </head>
 <body>
