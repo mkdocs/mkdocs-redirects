@@ -4,18 +4,18 @@ clean:  ## Clean intermediate build files
 	rm -rf dist/
 .PHONY: clean
 
-build: clean dev  ## Build the package (source distribution)
-	python setup.py sdist
+build: clean  ## Build the package (source distribution + wheel)
+	hatch build
 .PHONY: build
 
 dev: clean  ## Setup development environment
-	pip install .[dev]
+	hatch env create
 .PHONY: dev
 
-test: dev ## Run tests
-	.tools/ci.sh
+test:  ## Run tests
+	hatch run test:test
 .PHONY: test
 
 release: build  ## Release to PyPi
-	twine upload --repository-url https://upload.pypi.org/legacy/ dist/*
+	hatch publish
 .PHONY: release
