@@ -22,11 +22,11 @@ jobs:
           - python: '3.10'
             os: ubuntu-latest
           - python: '3.9'
-            os: macos-latest
+            os: macos-13
           - python: '3.9'
-            os: windows-latest
+            os: windows-2022
           - python: '3.9'
-            os: ubuntu-latest
+            os: ubuntu-22.04
             versions: minimal
     runs-on: ${{matrix.os}}
     steps:
