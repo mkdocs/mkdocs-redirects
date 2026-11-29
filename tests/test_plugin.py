@@ -72,8 +72,8 @@ testdata = [
     ("foo/old.md", "foo/new.md", "new.html", "../new/"),
     ("foo/fizz/old.md", "foo/bar/new.md", "../bar/new.html", "../../bar/new/"),
     ("fizz/old.md", "foo/bar/new.md", "../foo/bar/new.html", "../../foo/bar/new/"),
-    ("foo.md", "foo/index.md", "foo/index.html", "./"),
-    ("foo.md", "foo/README.md", "foo/index.html", "./"),
+    ("foo.md", "foo/index.md", "foo/index.html", None),
+    ("foo.md", "foo/README.md", "foo/index.html", None),
     ("foo.md", "the/fake.md", "fake/destination/index.html", "../fake/destination/"),
     ("old.md", "index.md#hash", "index.html#hash", "../#hash"),
     ("old.md", "README.md#hash", "index.html#hash", "../#hash"),
@@ -83,8 +83,8 @@ testdata = [
     ("foo/old.md", "foo/new.md#hash", "new.html#hash", "../new/#hash"),
     ("foo/fizz/old.md", "foo/bar/new.md#hash", "../bar/new.html#hash", "../../bar/new/#hash"),
     ("fizz/old.md", "foo/bar/new.md#hash", "../foo/bar/new.html#hash", "../../foo/bar/new/#hash"),
-    ("foo.md", "foo/index.md#hash", "foo/index.html#hash", "./#hash"),
-    ("foo.md", "foo/README.md#hash", "foo/index.html#hash", "./#hash"),
+    ("foo.md", "foo/index.md#hash", "foo/index.html#hash", None),
+    ("foo.md", "foo/README.md#hash", "foo/index.html#hash", None),
     ("foo.md", "the/fake.md#hash", "fake/destination/index.html#hash", "../fake/destination/#hash"),
     ("foo.md", "100%.md", "100%25.html", "../100%25/"),
     ("foo/fizz/old.md",) + ("https://example.org/old.md",) * 3,
@@ -99,8 +99,12 @@ def test_relative_redirect_no_directory_urls(actual_redirect_target, expected, _
 
 @pytest.mark.parametrize("use_directory_urls", [True])
 @pytest.mark.parametrize(["old_page", "new_page", "_", "expected"], testdata)
-def test_relative_redirect_directory_urls(actual_redirect_target, _, expected):
-    assert actual_redirect_target == expected
+def test_relative_redirect_directory_urls(run_redirect_test, _, expected, caplog):
+    if expected is None:
+        assert not run_redirect_test
+        assert any("same output file" in record.message for record in caplog.get_records("setup"))
+    else:
+        assert run_redirect_test[1] == expected
 
 
 # Tuples of:
