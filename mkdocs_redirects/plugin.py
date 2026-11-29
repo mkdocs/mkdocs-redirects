@@ -98,12 +98,22 @@ class RedirectPlugin(BasePlugin):
             # Need to remove hash fragment from new page to verify existence
             page_new_without_hash, hash = _split_hash_fragment(str(page_new))
 
+            old_path = get_html_path(page_old, use_directory_urls)
+
             # External redirect targets are easy, just use it as the target path
             if page_new.lower().startswith(("http://", "https://")):
                 dest_path = page_new
 
             elif page_new_without_hash in self.doc_pages:
                 file = self.doc_pages[page_new_without_hash]
+                if os.path.normcase(old_path) == os.path.normcase(file.dest_path):
+                    log.warning(
+                        "Skipping redirect from '%s' to '%s': both use the same output file '%s'",
+                        page_old,
+                        page_new,
+                        old_path,
+                    )
+                    continue
                 dest_path = get_relative_html_path(page_old, file.url + hash, use_directory_urls)
 
             # If the redirect target isn't external or a valid internal page, throw an error
@@ -115,7 +125,7 @@ class RedirectPlugin(BasePlugin):
             # DO IT!
             write_html(
                 config["site_dir"],
-                get_html_path(page_old, use_directory_urls),
+                old_path,
                 dest_path,
             )
 
