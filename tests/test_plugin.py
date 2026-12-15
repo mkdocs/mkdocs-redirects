@@ -128,3 +128,26 @@ def test_page_dest_path_no_directory_urls(actual_written_file, old_page, expecte
 @pytest.mark.parametrize(["old_page", "_", "expected"], testdata)
 def test_page_dest_path_directory_urls(actual_written_file, old_page, _, expected):
     assert actual_written_file == expected
+
+
+def test_write_html_rejects_escaping_paths(tmp_path, caplog):
+    site_dir = tmp_path / "site"
+    plugin.write_html(site_dir, "../outside.html", "https://example.com/")
+    plugin.write_html(site_dir, str(tmp_path / "absolute.html"), "https://example.com/")
+
+    assert not (tmp_path / "outside.html").exists()
+    assert not (tmp_path / "absolute.html").exists()
+    assert "points outside site_dir" in caplog.text
+
+
+def test_write_html_escapes_target_url(tmp_path):
+    site_dir = tmp_path / "site"
+    target = 'https://example.com/?q=" onclick="alert(1)"><script>alert(1)</script>'
+
+    plugin.write_html(site_dir, "old.html", target)
+    content = (site_dir / "old.html").read_text(encoding="utf-8")
+
+    assert '" onclick="' not in content
+    assert "</script><script>" not in content
+    assert "&quot; onclick=&quot;alert(1)&quot;&gt;&lt;script&gt;" in content
+    assert "\\u003c/script\\u003e" in content
