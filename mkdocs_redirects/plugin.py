@@ -2,6 +2,9 @@
 Copyright 2019-2022 DataRobot, Inc. and its affiliates.
 All rights reserved.
 """
+
+import html
+import json
 import logging
 import os
 import posixpath
@@ -21,7 +24,7 @@ HTML_TEMPLATE = """
     <meta charset="utf-8">
     <title>Redirecting...</title>
     <link rel="canonical" href="{url}">
-    <script>var anchor=window.location.hash.substr(1);location.href="{url}"+(anchor?"#"+anchor:"")</script>
+    <script>var anchor=window.location.hash.substr(1);location.href={url_js}+(anchor?"#"+anchor:"")</script>
     <meta http-equiv="refresh" content="0; url={url}">
 </head>
 <body>
@@ -34,7 +37,15 @@ You're being redirected to a <a href="{url}">new destination</a>.
 def write_html(site_dir, old_path, new_path):
     """Write an HTML file in the site_dir with a meta redirect to the new page"""
     # Determine all relevant paths
-    old_path_abs = os.path.join(site_dir, old_path)
+    site_dir_abs = os.path.realpath(site_dir)
+    old_path_abs = os.path.realpath(os.path.join(site_dir_abs, old_path))
+    try:
+        is_within_site = os.path.commonpath((site_dir_abs, old_path_abs)) == site_dir_abs
+    except ValueError:
+        is_within_site = False
+    if os.path.isabs(old_path) or not is_within_site or old_path_abs == site_dir_abs:
+        log.warning("redirects plugin: '%s' points outside site_dir; skipping", old_path)
+        return
     old_dir = os.path.dirname(old_path)
     old_dir_abs = os.path.dirname(old_path_abs)
 
@@ -45,7 +56,11 @@ def write_html(site_dir, old_path, new_path):
 
     # Write the HTML redirect file in place of the old file
     log.debug("Creating redirect: '%s' -> '%s'", old_path, new_path)
-    content = HTML_TEMPLATE.format(url=new_path)
+    url = html.escape(new_path, quote=True)
+    url_js = (
+        json.dumps(new_path).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    )
+    content = HTML_TEMPLATE.format(url=url, url_js=url_js)
     with open(old_path_abs, "w", encoding="utf-8") as f:
         f.write(content)
 
