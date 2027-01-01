@@ -88,6 +88,57 @@ class RedirectPlugin(BasePlugin):
         for page in files.documentation_pages():  # object type: mkdocs.structure.files.File
             self.doc_pages[page.src_path.replace(os.sep, "/")] = page
 
+    def on_nav(self, nav, config, files, **kwargs):
+        # The i18n plugin replaces Files at the end of on_files. Use the same
+        # source-path lookup as MkDocs navigation once that collection is final.
+        i18n = config["plugins"].get("i18n")
+        if getattr(getattr(i18n, "config", None), "docs_structure", None) != "folder":
+            return
+
+        locale = i18n.current_language
+        page_paths = {page.src_path for page in files.documentation_pages()}
+        # Only synthesize a localized source when it would not overwrite a
+        # published file or a literal redirect in the user's mapping.
+        directory_urls = config["use_directory_urls"]
+        reserved = {file.dest_path.replace(os.sep, "/") for file in files}
+        reserved.update(get_html_path(old, directory_urls) for old in self.redirects)
+        self.doc_pages = {}
+        localized = {}
+        for old, new in self.redirects.items():
+            path, _ = _split_hash_fragment(new)
+            if path.lower().startswith(("http://", "https://")):
+                # External targets need no localized lookup. Keep the literal
+                # source path, including paths for locales no longer built.
+                localized[old] = new
+                continue
+            target_prefix, sep, _ = path.partition("/")
+            source_prefix = old.split("/", 1)[0]
+            if sep and target_prefix in i18n.build_languages:
+                # A literal target in a language folder defines a single
+                # redirect. Resolve its published URL during that build.
+                if target_prefix != locale:
+                    continue
+            elif source_prefix in i18n.all_languages:
+                # Keep an explicitly configured source URL in place.
+                # Resolve an alias for a retired language in the default build.
+                source_locale = (
+                    source_prefix
+                    if source_prefix in i18n.build_languages
+                    else i18n.default_language
+                )
+                if source_locale != locale:
+                    continue
+            elif not i18n.is_default_language_build:
+                old = posixpath.join(locale, old)
+                if get_html_path(old, directory_urls) in reserved:
+                    continue
+            localized[old] = new
+            if path:
+                page = files.get_file_from_path(path)
+                if page is not None and page.src_path in page_paths:
+                    self.doc_pages[path] = page
+        self.redirects = localized
+
     # Create HTML files for redirects after site dir has been built
     def on_post_build(self, config, **kwargs):
         # Determine if 'use_directory_urls' is set

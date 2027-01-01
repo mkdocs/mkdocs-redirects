@@ -65,6 +65,8 @@ all = [
 [tool.hatch.envs.test]
 dependencies = [
     "pytest",
+    # The minimum-MkDocs job runs on Python 3.9; i18n requires a newer MkDocs.
+    "mkdocs-static-i18n >=1,<2; python_version >= '3.10'",
 ]
 [tool.hatch.envs.test.scripts]
 test = [
