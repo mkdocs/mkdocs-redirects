@@ -57,6 +57,18 @@ Additionally, a redirect map of `'old/dir/doc_name.md': 'new/dir/doc_name.md'` w
 
 This mimics the behavior of how MkDocs builds the site dir without this plugin.
 
+### Language folders
+
+With [mkdocs-static-i18n](https://github.com/ultrabug/mkdocs-static-i18n)
+1.x configured with `docs_structure: folder`, use the same paths as in
+your MkDocs navigation. For example, `'old.md': 'guide/new.md'` generates
+a redirect in each built language to that language's published guide. A
+generated redirect never replaces a published file or an explicitly mapped
+source URL. An explicitly qualified source (such as `'fr/old.md'`) keeps
+its URL. A target with an explicit language folder defines one redirect
+from the configured source URL to that language's page. Redirects to
+external URLs still write only the configured source URL.
+
 ## Developing
 
 Dev dependencies and tasks are managed with [Hatch](https://hatch.pypa.io/). Tasks run in their own environment, created on the fly if missing, in a separate directory tree.
